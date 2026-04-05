@@ -1,0 +1,1172 @@
+{
+  "name": "Blog Spot Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "205b607d-4ba9-497f-b818-e9f77f4bc384",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        832,
+        304
+      ],
+      "webhookId": "38c278d9-9642-42cd-9823-5238a457f8cb"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "news_results",
+        "options": {}
+      },
+      "id": "3f5fd756-51ad-4a3b-89e7-a27381119283",
+      "name": "Split Out",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "74dc6b8d-7824-4a5c-9545-5e0acfc7e7c8",
+              "leftValue": "={{ $json.link }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b68248a6-639c-43b5-9b0a-2814959ee2be",
+      "name": "Filter",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1504,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "02b27657-e57f-475f-9ba9-5ad19525b4d6",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1952,
+        304
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google_news"
+            },
+            {
+              "name": "q",
+              "value": "={{ $json.chatInput }}"
+            },
+            {
+              "name": "gl",
+              "value": "in"
+            },
+            {
+              "name": "hl",
+              "value": "en"
+            },
+            {
+              "name": "api_key",
+              "value": "251121f6cf02b751d8b368d3d2c47fc75ccd6615c329571bea61894cad783d33"
+            },
+            {
+              "name": "json_restrictor",
+              "value": "news_results[].{title, link}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "26e57191-b55e-49e0-9707-65b73e105a41",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1072,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.link }}",
+        "options": {}
+      },
+      "id": "b1c09e8c-be77-494e-bb24-285020e7fe3b",
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2192,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get raw HTML from HTTP Request node\nconst html = $items()[0].json.data;\n\n\n// 1. Remove script and style tags\nlet text = html\n  .replace(/<script[^>]*>[\\s\\S]*?<\\/script>/gi, '')\n  .replace(/<style[^>]*>[\\s\\S]*?<\\/style>/gi, '');\n\n// 2. Remove all HTML tags\ntext = text.replace(/<[^>]+>/g, ' ');\n\n// 3. Decode common HTML entities\ntext = text\n  .replace(/&nbsp;/g, ' ')\n  .replace(/&amp;/g, '&')\n  .replace(/&quot;/g, '\"')\n  .replace(/&#39;/g, \"'\")\n  .replace(/&lt;/g, '<')\n  .replace(/&gt;/g, '>');\n\n// 4. Clean extra spaces and line breaks\ntext = text\n  .replace(/\\s+/g, ' ')\n  .trim();\n\nreturn {\n  articleText: text\n};\n"
+      },
+      "id": "98875fcc-10e0-48fc-b4b7-4b3ffc18efd0",
+      "name": "Code",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        384
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "e8872200-701c-47fc-9d04-d5a8e846ab19",
+      "name": "Limit",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1728,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "22a28228-86ed-4b83-a554-ec48b5091c46",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2624,
+        608
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "6zzJGfI0ye43RckB",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "folderId": "default",
+        "title": "AI trending Articles"
+      },
+      "id": "17be772b-7d72-4b37-a44d-e58c9bfaf9bd",
+      "name": "Google Docs",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        3008,
+        384
+      ],
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "sQ35Jy92MdRAFkk9",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{ $('AI Agent').item.json.output }}"
+            }
+          ]
+        }
+      },
+      "id": "c9c1c7b5-9ac1-43e4-84d1-66d211d83030",
+      "name": "Google Docs1",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        3232,
+        384
+      ],
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "sQ35Jy92MdRAFkk9",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "You are an expert professional content writer and editor.\n\nYour task is to write a detailed, well-structured, SEO-friendly article of approximately 2 pages (1200–1500 words) using ONLY the information provided below.\n\n=====================\nARTICLE INPUT\n=====================\n\nTitle:\n{{ $json.title }}\n\nSource Link:\n{{ $json.link }}\n\nArticle Content:\n{{ $json.articleText }}\n\n=====================\nWRITING INSTRUCTIONS\n=====================\n\n1. Write a complete, original article based strictly on the provided content.\n2. Do NOT add facts, data, examples, or assumptions that are not present in the article content.\n3. Use a professional, informative, and clear tone.\n4. Expand the explanation logically to reach ~2 pages while staying accurate.\n\n=====================\nFORMAT REQUIREMENTS\n=====================\n\n• Start with a strong **introduction**\n• Use clear **H1, H2, and H3 headings**\n• Use short paragraphs (2–4 lines max)\n• Use bullet points where helpful\n• Add sub-headings for clarity\n• End with a strong **conclusion**\n\n=====================\nSTRUCTURE\n=====================\n\nH1: Article Title\n\nIntroduction\n\nH2: Main Topic Overview  \nH3: Subtopic explanation  \n\nH2: Key Insights  \n• Bullet points if applicable  \n\nH2: Detailed Analysis  \nH3: Explanation  \nH3: Implications  \n\nH2: Practical Takeaways  \n\nConclusion\n\n=====================\nIMPORTANT RULES\n=====================\n\n• Do NOT mention prompts, AI, or instructions\n• Do NOT include the source link in the article body\n• Output ONLY the article content\n• No explanations, no notes, no extra text\n",
+        "options": {}
+      },
+      "id": "f95756d9-4006-45de-a98c-e885d9d1a10e",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        2624,
+        384
+      ]
+    }
+  ],
+  "pinData": {
+    "Split Out": [
+      {
+        "json": {
+          "title": "25 best AI marketing tools for smarter workflows",
+          "link": "https://sproutsocial.com/insights/ai-marketing-tools/"
+        }
+      },
+      {
+        "json": {
+          "title": "Latest AI Trends for 2026 & Beyond: What Businesses Need to Know",
+          "link": "https://appinventiv.com/blog/ai-trends/"
+        }
+      },
+      {
+        "json": {
+          "title": "10 AI and machine learning trends to watch in 2026",
+          "link": "https://www.techtarget.com/searchenterpriseai/tip/9-top-AI-and-machine-learning-trends"
+        }
+      },
+      {
+        "json": {
+          "title": "44 NEW Artificial Intelligence Statistics (Oct 2025)",
+          "link": "https://explodingtopics.com/blog/ai-statistics"
+        }
+      },
+      {
+        "json": {
+          "title": "How Artificial Intelligence Is Transforming Business",
+          "link": "https://www.businessnewsdaily.com/9402-artificial-intelligence-business-trends.html"
+        }
+      },
+      {
+        "json": {
+          "title": "Top 24 Applications of AI: Transforming Industries Today",
+          "link": "https://www.simplilearn.com/tutorials/artificial-intelligence-tutorial/artificial-intelligence-applications"
+        }
+      },
+      {
+        "json": {
+          "title": "88% students turn to AI tools like ChatGPT to manage stress: Study",
+          "link": "https://www.indiatoday.in/education-today/news/story/chatgpt-is-most-popular-ai-tool-as-88-students-seek-stress-relief-2774840-2025-08-21"
+        }
+      },
+      {
+        "json": {
+          "title": "71 AI in Education Statistics 2025 – Global Trends",
+          "link": "https://www.demandsage.com/ai-in-education-statistics/"
+        }
+      },
+      {
+        "json": {
+          "title": "65 Most Popular AI Tools Ranked (October 2025)",
+          "link": "https://explodingtopics.com/blog/most-popular-ai-tools"
+        }
+      },
+      {
+        "json": {
+          "title": "Top of Mind: Key AI Trends That Are Reshaping Business",
+          "link": "https://blog.workday.com/en-us/the-strategic-bets-companies-are-making-on-ai.html"
+        }
+      },
+      {
+        "json": {
+          "title": "40 Most Popular AI Tools Right Now: 2025 Edition",
+          "link": "https://learn.g2.com/most-popular-ai-tools"
+        }
+      },
+      {
+        "json": {
+          "title": "Trending today: Nano Bananas, AI Sarees, and Maybe... Your Privacy Gone?",
+          "link": "https://www.adgully.com/post/6746/nano-banana-ai-sarees-and-why-your-face-might-not-be-yours-anymore"
+        }
+      },
+      {
+        "json": {
+          "title": "Is Google Gemini Nano Banana AI tool safe: Privacy, watermarks and other safety concerns that experts war",
+          "link": "https://timesofindia.indiatimes.com/technology/tech-news/is-google-gemini-nano-banana-ai-tool-safe-privacy-watermarks-and-other-safety-concerns-that-experts-warn/articleshow/123897248.cms"
+        }
+      },
+      {
+        "json": {
+          "title": "The Best AI Coding Tools You Can Use Right Now",
+          "link": "https://spectrum.ieee.org/best-ai-coding-tools"
+        }
+      },
+      {
+        "json": {
+          "title": "Indian employee claims startup made staff pay for AI tools, calls it 'peak exploitation'",
+          "link": "https://www.indiatoday.in/trending-news/story/indian-employee-claims-startup-made-staff-pay-for-ai-tools-calls-it-peak-exploitation-2815694-2025-11-08"
+        }
+      },
+      {
+        "json": {
+          "title": "How Many People Use AI? (Latest 2025 Data)",
+          "link": "https://explodingtopics.com/blog/ai-usage-statistics"
+        }
+      },
+      {
+        "json": {
+          "title": "Top 14 Social Media Trends (2025)",
+          "link": "https://explodingtopics.com/blog/social-media-trends"
+        }
+      },
+      {
+        "json": {
+          "title": "Future of AI: 7 Key AI Trends For 2025 & 2026",
+          "link": "https://explodingtopics.com/blog/future-of-ai"
+        }
+      },
+      {
+        "json": {
+          "title": "13 Top Marketing Trends (2025)",
+          "link": "https://explodingtopics.com/blog/marketing-trends"
+        }
+      },
+      {
+        "json": {
+          "title": "13 Top Technology Trends (2025)",
+          "link": "https://explodingtopics.com/blog/technology-trends"
+        }
+      },
+      {
+        "json": {
+          "title": "Top 11 Software Development Trends (2025 & 2026)",
+          "link": "https://explodingtopics.com/blog/software-development-trends"
+        }
+      },
+      {
+        "json": {
+          "title": "2025 AI Trends Driving the Biggest Tech Transformations Today",
+          "link": "https://www.eweek.com/artificial-intelligence/ai-trends/"
+        }
+      },
+      {
+        "json": {
+          "title": "These are the 12 most popular AI tools right now, according to a new survey – and rivals are catching ChatGPT",
+          "link": "https://www.techradar.com/computing/artificial-intelligence/these-are-the-12-most-popular-ai-tools-right-now-according-to-a-new-survey-and-rivals-are-catching-chatgpt"
+        }
+      },
+      {
+        "json": {
+          "title": "Ranked: Most Popular AI Tools by Monthly Site Visits",
+          "link": "https://www.visualcapitalist.com/ranked-most-popular-ai-tools-by-monthly-site-visits/"
+        }
+      },
+      {
+        "json": {
+          "title": "Classrooms are adapting to the use of artificial intelligence",
+          "link": "https://www.apa.org/monitor/2025/01/trends-classrooms-artificial-intelligence"
+        }
+      },
+      {
+        "json": {
+          "title": "20 Best Generative AI Tools of 2026 | Top Picks and Benefits",
+          "link": "https://www.simplilearn.com/tutorials/artificial-intelligence-tutorial/top-generative-ai-tools"
+        }
+      },
+      {
+        "json": {
+          "title": "McKinsey Technology Trends Outlook 2025",
+          "link": "https://www.mckinsey.com/capabilities/tech-and-ai/our-insights/the-top-trends-in-tech"
+        }
+      },
+      {
+        "json": {
+          "title": "Social Media Listening in 2025: Global Trends, AI Advances & Market Research Impact",
+          "link": "https://influencermarketinghub.com/social-media-listening-report/"
+        }
+      },
+      {
+        "json": {
+          "title": "6 AI trends you’ll see more of in 2025",
+          "link": "https://news.microsoft.com/source/features/ai/6-ai-trends-youll-see-more-of-in-2025/"
+        }
+      },
+      {
+        "json": {
+          "title": "How Many Companies Use AI? (New 2025 Data)",
+          "link": "https://explodingtopics.com/blog/companies-using-ai"
+        }
+      },
+      {
+        "json": {
+          "title": "20 New Technology Trends for 2026 | Emerging Technologies 2026",
+          "link": "https://www.simplilearn.com/top-technology-trends-and-jobs-article"
+        }
+      },
+      {
+        "json": {
+          "title": "The Top Artificial Intelligence Trends",
+          "link": "https://www.ibm.com/think/insights/artificial-intelligence-trends"
+        }
+      },
+      {
+        "json": {
+          "title": "TikTok Adds More Generative AI Features",
+          "link": "https://www.socialmediatoday.com/news/tiktok-adds-gen-ai-image-tools-caption-suggestions/736361/"
+        }
+      },
+      {
+        "json": {
+          "title": "7 social media trends you need to know in 2026",
+          "link": "https://sproutsocial.com/insights/social-media-trends/"
+        }
+      },
+      {
+        "json": {
+          "title": "55+ New Generative AI Stats (2025)",
+          "link": "https://explodingtopics.com/blog/generative-ai-stats"
+        }
+      },
+      {
+        "json": {
+          "title": "Gartner's Top 10 Strategic Technology Trends for 2025",
+          "link": "https://www.gartner.com/en/articles/top-technology-trends-2025"
+        }
+      },
+      {
+        "json": {
+          "title": "The 10 Biggest AI Trends Of 2025 Everyone Must Be Ready For Today",
+          "link": "https://www.forbes.com/sites/bernardmarr/2024/09/24/the-10-biggest-ai-trends-of-2025-everyone-must-be-ready-for-today/"
+        }
+      },
+      {
+        "json": {
+          "title": "7 Generative AI Trends to Watch This Year",
+          "link": "https://www.uctoday.com/unified-communications/7-generative-ai-trends-to-watch-this-year/"
+        }
+      },
+      {
+        "json": {
+          "title": "Number of ChatGPT Users (November 2025)",
+          "link": "https://explodingtopics.com/blog/chatgpt-users"
+        }
+      },
+      {
+        "json": {
+          "title": "The best AI tools for business to try today",
+          "link": "https://www.itpro.com/technology/artificial-intelligence/amazing-ai-tools-to-try-today"
+        }
+      },
+      {
+        "json": {
+          "title": "AI & SEO: How Artificial Intelligence Is Already Shaping the Future of Search Engine Optimization",
+          "link": "https://researchfdi.com/future-of-seo-ai/"
+        }
+      },
+      {
+        "json": {
+          "title": "Ranked: The Most Popular Generative AI Tools in 2024",
+          "link": "https://www.visualcapitalist.com/ranked-the-most-popular-generative-ai-tools-in-2024/"
+        }
+      },
+      {
+        "json": {
+          "title": "AI trends – how AI can help small businesses",
+          "link": "https://www.british-business-bank.co.uk/business-guidance/guidance-articles/business-essentials/ai-trends-how-ai-can-help-small-businesses"
+        }
+      },
+      {
+        "json": {
+          "title": "AI at Work Is Here. Now Comes the Hard Part",
+          "link": "https://www.microsoft.com/en-us/worklab/work-trend-index/ai-at-work-is-here-now-comes-the-hard-part"
+        }
+      },
+      {
+        "json": {
+          "title": "AI Recruitment Statistics 2025 (Worldwide Data & Trends)",
+          "link": "https://www.demandsage.com/ai-recruitment-statistics/"
+        }
+      },
+      {
+        "json": {
+          "title": "22 Top AI Statistics And Trends",
+          "link": "https://www.forbes.com/advisor/business/ai-statistics/"
+        }
+      },
+      {
+        "json": {
+          "title": "Uptrend of AI technology in veterinary medicine today",
+          "link": "https://www.vettimes.com/news/business/digital/uptrend-of-ai-technology-in-veterinary-medicine-today"
+        }
+      },
+      {
+        "json": {
+          "title": "I tried 70+ best AI tools in 2025",
+          "link": "https://www.techradar.com/best/best-ai-tools"
+        }
+      },
+      {
+        "json": {
+          "title": "Beyond ChatGPT: 14 Mind-Blowing AI Tools Everyone Should Be Trying Out Now",
+          "link": "https://www.forbes.com/sites/bernardmarr/2023/02/28/beyond-chatgpt-14-mind-blowing-ai-tools-everyone-should-be-trying-out-now/"
+        }
+      },
+      {
+        "json": {
+          "title": "Estée Lauder uses AI to reimagine trend forecasting and consumer marketing. The results are beautiful.",
+          "link": "https://news.microsoft.com/source/features/digital-transformation/estee-lauder-uses-ai-to-reimagine-trend-forecasting-and-consumer-marketing/"
+        }
+      },
+      {
+        "json": {
+          "title": "Top 19 AI Newsletters for 2025",
+          "link": "https://explodingtopics.com/blog/ai-newsletters"
+        }
+      },
+      {
+        "json": {
+          "title": "Future Trends: What’s Next for AI in Contact Centers?",
+          "link": "https://www.cxtoday.com/contact-center/future-trends-whats-next-for-ai-in-contact-centers-8x8/"
+        }
+      },
+      {
+        "json": {
+          "title": "88% students turn to AI during stress, survey finds; ChatGPT the most popular tool",
+          "link": "https://www.livemint.com/technology/tech-news/88-students-turn-to-ai-during-stress-survey-finds-chatgpt-the-most-popular-tool-11755658354656.html"
+        }
+      },
+      {
+        "json": {
+          "title": "60 Growing AI Companies & Startups (2025)",
+          "link": "https://explodingtopics.com/blog/ai-startups"
+        }
+      },
+      {
+        "json": {
+          "title": "The future of generative AI: 10 trends to follow in 2025",
+          "link": "https://www.techtarget.com/searchenterpriseai/feature/The-future-of-generative-AI-Trends-to-follow"
+        }
+      },
+      {
+        "json": {
+          "title": "Top 2025 AI Construction Trends: According to the Experts",
+          "link": "https://www.autodesk.com/blogs/construction/top-2025-ai-construction-trends-according-to-the-experts/"
+        }
+      },
+      {
+        "json": {
+          "title": "Ranked: The Most Popular AI Tools",
+          "link": "https://www.visualcapitalist.com/ranked-the-most-popular-ai-tools/"
+        }
+      },
+      {
+        "json": {
+          "title": "6 EdTech AI trends: How artificial intelligence is reshaping education | Amazon Web Services",
+          "link": "https://aws.amazon.com/blogs/publicsector/6-edtech-ai-trends-how-artificial-intelligence-is-reshaping-education/"
+        }
+      },
+      {
+        "json": {
+          "title": "12 Emerging Education Trends (2025 & 2026)",
+          "link": "https://explodingtopics.com/blog/education-trends"
+        }
+      },
+      {
+        "json": {
+          "title": "Generative AI Landscape: Today’s Trends and Beyond",
+          "link": "https://www.eweek.com/artificial-intelligence/generative-ai-landscape/"
+        }
+      },
+      {
+        "json": {
+          "title": "AI Job Market 2025: Trends and Opportunities Across the US",
+          "link": "https://www.dice.com/career-advice/artificial-intelligence-a-i-job-market-small-but-growing-in-many-states"
+        }
+      },
+      {
+        "json": {
+          "title": "20 Top Free AI Apps You Can Start Using Today",
+          "link": "https://autogpt.net/20-top-free-ai-apps-you-can-start-using-today/"
+        }
+      },
+      {
+        "json": {
+          "title": "7 popular AI agents widely used by companies right now",
+          "link": "https://mashable.com/article/7-ai-agents-widely-used-by-companies-right-now"
+        }
+      },
+      {
+        "json": {
+          "title": "AI in Healthcare Industry: Use Cases & Future Trends",
+          "link": "https://healthtechmagazine.net/article/2024/10/ai-in-healthcare-how-its-used-future-perfcon"
+        }
+      },
+      {
+        "json": {
+          "title": "6 Top Advertising Trends to Watch (2025 & 2026)",
+          "link": "https://explodingtopics.com/blog/advertising-trends"
+        }
+      },
+      {
+        "json": {
+          "title": "Embracing AI: reshaping today’s cities and built environment",
+          "link": "https://www.arup.com/insights/embracing-ai-reshaping-todays-cities-and-built-environment/"
+        }
+      },
+      {
+        "json": {
+          "title": "The Best 23 AI Newsletters to Keep in Your Inbox in 2025",
+          "link": "https://autogpt.net/the-top-10-best-ai-newsletters-to-keep-in-your-inbox/"
+        }
+      },
+      {
+        "json": {
+          "title": "The top 20 AI tools of 2025 - and the #1 thing to remember when you use them",
+          "link": "https://www.zdnet.com/article/the-top-20-ai-tools-of-2025-and-the-1-thing-to-remember-when-you-use-them/"
+        }
+      },
+      {
+        "json": {
+          "title": "21 Indispensable AI Tools for Real Estate Agents",
+          "link": "https://www.housingwire.com/articles/ai-tools-real-estate/"
+        }
+      },
+      {
+        "json": {
+          "title": "New Research Shows ChatGPT Reigns Supreme In AI Tool Sector",
+          "link": "https://www.forbes.com/sites/chriswestfall/2023/11/16/new-research-shows-chatgpt-reigns-supreme-in-ai-tool-sector/"
+        }
+      },
+      {
+        "json": {
+          "title": "28 Popular AI Assistants",
+          "link": "https://builtin.com/artificial-intelligence/ai-assistant"
+        }
+      },
+      {
+        "json": {
+          "title": "Top Trending AI Courses in India",
+          "link": "https://m.economictimes.com/learning/top-trending-ai-courses-in-india/articleshow/114656501.cms"
+        }
+      },
+      {
+        "json": {
+          "title": "Health care technology trends 2025: AI benefits, wearable use cases and telehealth expansion",
+          "link": "https://www.ama-assn.org/practice-management/digital-health/health-care-technology-trends-2025-ai-benefits-wearable-use-0"
+        }
+      },
+      {
+        "json": {
+          "title": "PwC joins the AI trend with its own ChatPwC",
+          "link": "https://erp.today/pwc-joins-the-ai-trend-with-its-own-chatpwc/"
+        }
+      },
+      {
+        "json": {
+          "title": "AI in Social Media Tools Statistics 2025: Uncover What’s Shaping the Future",
+          "link": "https://sqmagazine.co.uk/ai-in-social-media-tools-statistics/"
+        }
+      },
+      {
+        "json": {
+          "title": "AI-Powered Deepfake Tools Used by Cybercriminals",
+          "link": "https://www.trendmicro.com/en_us/research/24/g/ai-deepfake-cybercrime.html"
+        }
+      },
+      {
+        "json": {
+          "title": "Popular AI Tools Can Hurt Your Mental Health, New Study Finds",
+          "link": "https://www.cnet.com/health/mental/popular-ai-tools-can-hurt-your-mental-health-new-study-finds/"
+        }
+      },
+      {
+        "json": {
+          "title": "Top 21 Artificial Intelligence Software, Tools, and Platforms",
+          "link": "https://www.spiceworks.com/tech/artificial-intelligence/articles/best-ai-tools/"
+        }
+      }
+    ],
+    "HTTP Request": [
+      {
+        "json": {
+          "news_results": [
+            {
+              "title": "25 best AI marketing tools for smarter workflows",
+              "link": "https://sproutsocial.com/insights/ai-marketing-tools/"
+            },
+            {
+              "title": "Latest AI Trends for 2026 & Beyond: What Businesses Need to Know",
+              "link": "https://appinventiv.com/blog/ai-trends/"
+            },
+            {
+              "title": "10 AI and machine learning trends to watch in 2026",
+              "link": "https://www.techtarget.com/searchenterpriseai/tip/9-top-AI-and-machine-learning-trends"
+            },
+            {
+              "title": "44 NEW Artificial Intelligence Statistics (Oct 2025)",
+              "link": "https://explodingtopics.com/blog/ai-statistics"
+            },
+            {
+              "title": "How Artificial Intelligence Is Transforming Business",
+              "link": "https://www.businessnewsdaily.com/9402-artificial-intelligence-business-trends.html"
+            },
+            {
+              "title": "Top 24 Applications of AI: Transforming Industries Today",
+              "link": "https://www.simplilearn.com/tutorials/artificial-intelligence-tutorial/artificial-intelligence-applications"
+            },
+            {
+              "title": "88% students turn to AI tools like ChatGPT to manage stress: Study",
+              "link": "https://www.indiatoday.in/education-today/news/story/chatgpt-is-most-popular-ai-tool-as-88-students-seek-stress-relief-2774840-2025-08-21"
+            },
+            {
+              "title": "71 AI in Education Statistics 2025 – Global Trends",
+              "link": "https://www.demandsage.com/ai-in-education-statistics/"
+            },
+            {
+              "title": "65 Most Popular AI Tools Ranked (October 2025)",
+              "link": "https://explodingtopics.com/blog/most-popular-ai-tools"
+            },
+            {
+              "title": "Top of Mind: Key AI Trends That Are Reshaping Business",
+              "link": "https://blog.workday.com/en-us/the-strategic-bets-companies-are-making-on-ai.html"
+            },
+            {
+              "title": "40 Most Popular AI Tools Right Now: 2025 Edition",
+              "link": "https://learn.g2.com/most-popular-ai-tools"
+            },
+            {
+              "title": "Trending today: Nano Bananas, AI Sarees, and Maybe... Your Privacy Gone?",
+              "link": "https://www.adgully.com/post/6746/nano-banana-ai-sarees-and-why-your-face-might-not-be-yours-anymore"
+            },
+            {
+              "title": "Is Google Gemini Nano Banana AI tool safe: Privacy, watermarks and other safety concerns that experts war",
+              "link": "https://timesofindia.indiatimes.com/technology/tech-news/is-google-gemini-nano-banana-ai-tool-safe-privacy-watermarks-and-other-safety-concerns-that-experts-warn/articleshow/123897248.cms"
+            },
+            {
+              "title": "The Best AI Coding Tools You Can Use Right Now",
+              "link": "https://spectrum.ieee.org/best-ai-coding-tools"
+            },
+            {
+              "title": "Indian employee claims startup made staff pay for AI tools, calls it 'peak exploitation'",
+              "link": "https://www.indiatoday.in/trending-news/story/indian-employee-claims-startup-made-staff-pay-for-ai-tools-calls-it-peak-exploitation-2815694-2025-11-08"
+            },
+            {
+              "title": "How Many People Use AI? (Latest 2025 Data)",
+              "link": "https://explodingtopics.com/blog/ai-usage-statistics"
+            },
+            {
+              "title": "Top 14 Social Media Trends (2025)",
+              "link": "https://explodingtopics.com/blog/social-media-trends"
+            },
+            {
+              "title": "Future of AI: 7 Key AI Trends For 2025 & 2026",
+              "link": "https://explodingtopics.com/blog/future-of-ai"
+            },
+            {
+              "title": "13 Top Marketing Trends (2025)",
+              "link": "https://explodingtopics.com/blog/marketing-trends"
+            },
+            {
+              "title": "13 Top Technology Trends (2025)",
+              "link": "https://explodingtopics.com/blog/technology-trends"
+            },
+            {
+              "title": "Top 11 Software Development Trends (2025 & 2026)",
+              "link": "https://explodingtopics.com/blog/software-development-trends"
+            },
+            {
+              "title": "2025 AI Trends Driving the Biggest Tech Transformations Today",
+              "link": "https://www.eweek.com/artificial-intelligence/ai-trends/"
+            },
+            {
+              "title": "These are the 12 most popular AI tools right now, according to a new survey – and rivals are catching ChatGPT",
+              "link": "https://www.techradar.com/computing/artificial-intelligence/these-are-the-12-most-popular-ai-tools-right-now-according-to-a-new-survey-and-rivals-are-catching-chatgpt"
+            },
+            {
+              "title": "Ranked: Most Popular AI Tools by Monthly Site Visits",
+              "link": "https://www.visualcapitalist.com/ranked-most-popular-ai-tools-by-monthly-site-visits/"
+            },
+            {
+              "title": "Classrooms are adapting to the use of artificial intelligence",
+              "link": "https://www.apa.org/monitor/2025/01/trends-classrooms-artificial-intelligence"
+            },
+            {
+              "title": "20 Best Generative AI Tools of 2026 | Top Picks and Benefits",
+              "link": "https://www.simplilearn.com/tutorials/artificial-intelligence-tutorial/top-generative-ai-tools"
+            },
+            {
+              "title": "McKinsey Technology Trends Outlook 2025",
+              "link": "https://www.mckinsey.com/capabilities/tech-and-ai/our-insights/the-top-trends-in-tech"
+            },
+            {
+              "title": "Social Media Listening in 2025: Global Trends, AI Advances & Market Research Impact",
+              "link": "https://influencermarketinghub.com/social-media-listening-report/"
+            },
+            {
+              "title": "6 AI trends you’ll see more of in 2025",
+              "link": "https://news.microsoft.com/source/features/ai/6-ai-trends-youll-see-more-of-in-2025/"
+            },
+            {
+              "title": "How Many Companies Use AI? (New 2025 Data)",
+              "link": "https://explodingtopics.com/blog/companies-using-ai"
+            },
+            {
+              "title": "20 New Technology Trends for 2026 | Emerging Technologies 2026",
+              "link": "https://www.simplilearn.com/top-technology-trends-and-jobs-article"
+            },
+            {
+              "title": "The Top Artificial Intelligence Trends",
+              "link": "https://www.ibm.com/think/insights/artificial-intelligence-trends"
+            },
+            {
+              "title": "TikTok Adds More Generative AI Features",
+              "link": "https://www.socialmediatoday.com/news/tiktok-adds-gen-ai-image-tools-caption-suggestions/736361/"
+            },
+            {
+              "title": "7 social media trends you need to know in 2026",
+              "link": "https://sproutsocial.com/insights/social-media-trends/"
+            },
+            {
+              "title": "55+ New Generative AI Stats (2025)",
+              "link": "https://explodingtopics.com/blog/generative-ai-stats"
+            },
+            {
+              "title": "Gartner's Top 10 Strategic Technology Trends for 2025",
+              "link": "https://www.gartner.com/en/articles/top-technology-trends-2025"
+            },
+            {
+              "title": "The 10 Biggest AI Trends Of 2025 Everyone Must Be Ready For Today",
+              "link": "https://www.forbes.com/sites/bernardmarr/2024/09/24/the-10-biggest-ai-trends-of-2025-everyone-must-be-ready-for-today/"
+            },
+            {
+              "title": "7 Generative AI Trends to Watch This Year",
+              "link": "https://www.uctoday.com/unified-communications/7-generative-ai-trends-to-watch-this-year/"
+            },
+            {
+              "title": "Number of ChatGPT Users (November 2025)",
+              "link": "https://explodingtopics.com/blog/chatgpt-users"
+            },
+            {
+              "title": "The best AI tools for business to try today",
+              "link": "https://www.itpro.com/technology/artificial-intelligence/amazing-ai-tools-to-try-today"
+            },
+            {
+              "title": "AI & SEO: How Artificial Intelligence Is Already Shaping the Future of Search Engine Optimization",
+              "link": "https://researchfdi.com/future-of-seo-ai/"
+            },
+            {
+              "title": "Ranked: The Most Popular Generative AI Tools in 2024",
+              "link": "https://www.visualcapitalist.com/ranked-the-most-popular-generative-ai-tools-in-2024/"
+            },
+            {
+              "title": "AI trends – how AI can help small businesses",
+              "link": "https://www.british-business-bank.co.uk/business-guidance/guidance-articles/business-essentials/ai-trends-how-ai-can-help-small-businesses"
+            },
+            {
+              "title": "AI at Work Is Here. Now Comes the Hard Part",
+              "link": "https://www.microsoft.com/en-us/worklab/work-trend-index/ai-at-work-is-here-now-comes-the-hard-part"
+            },
+            {
+              "title": "AI Recruitment Statistics 2025 (Worldwide Data & Trends)",
+              "link": "https://www.demandsage.com/ai-recruitment-statistics/"
+            },
+            {
+              "title": "22 Top AI Statistics And Trends",
+              "link": "https://www.forbes.com/advisor/business/ai-statistics/"
+            },
+            {
+              "title": "Uptrend of AI technology in veterinary medicine today",
+              "link": "https://www.vettimes.com/news/business/digital/uptrend-of-ai-technology-in-veterinary-medicine-today"
+            },
+            {
+              "title": "I tried 70+ best AI tools in 2025",
+              "link": "https://www.techradar.com/best/best-ai-tools"
+            },
+            {
+              "title": "Beyond ChatGPT: 14 Mind-Blowing AI Tools Everyone Should Be Trying Out Now",
+              "link": "https://www.forbes.com/sites/bernardmarr/2023/02/28/beyond-chatgpt-14-mind-blowing-ai-tools-everyone-should-be-trying-out-now/"
+            },
+            {
+              "title": "Estée Lauder uses AI to reimagine trend forecasting and consumer marketing. The results are beautiful.",
+              "link": "https://news.microsoft.com/source/features/digital-transformation/estee-lauder-uses-ai-to-reimagine-trend-forecasting-and-consumer-marketing/"
+            },
+            {
+              "title": "Top 19 AI Newsletters for 2025",
+              "link": "https://explodingtopics.com/blog/ai-newsletters"
+            },
+            {
+              "title": "Future Trends: What’s Next for AI in Contact Centers?",
+              "link": "https://www.cxtoday.com/contact-center/future-trends-whats-next-for-ai-in-contact-centers-8x8/"
+            },
+            {
+              "title": "88% students turn to AI during stress, survey finds; ChatGPT the most popular tool",
+              "link": "https://www.livemint.com/technology/tech-news/88-students-turn-to-ai-during-stress-survey-finds-chatgpt-the-most-popular-tool-11755658354656.html"
+            },
+            {
+              "title": "60 Growing AI Companies & Startups (2025)",
+              "link": "https://explodingtopics.com/blog/ai-startups"
+            },
+            {
+              "title": "The future of generative AI: 10 trends to follow in 2025",
+              "link": "https://www.techtarget.com/searchenterpriseai/feature/The-future-of-generative-AI-Trends-to-follow"
+            },
+            {
+              "title": "Top 2025 AI Construction Trends: According to the Experts",
+              "link": "https://www.autodesk.com/blogs/construction/top-2025-ai-construction-trends-according-to-the-experts/"
+            },
+            {
+              "title": "Ranked: The Most Popular AI Tools",
+              "link": "https://www.visualcapitalist.com/ranked-the-most-popular-ai-tools/"
+            },
+            {
+              "title": "6 EdTech AI trends: How artificial intelligence is reshaping education | Amazon Web Services",
+              "link": "https://aws.amazon.com/blogs/publicsector/6-edtech-ai-trends-how-artificial-intelligence-is-reshaping-education/"
+            },
+            {
+              "title": "12 Emerging Education Trends (2025 & 2026)",
+              "link": "https://explodingtopics.com/blog/education-trends"
+            },
+            {
+              "title": "Generative AI Landscape: Today’s Trends and Beyond",
+              "link": "https://www.eweek.com/artificial-intelligence/generative-ai-landscape/"
+            },
+            {
+              "title": "AI Job Market 2025: Trends and Opportunities Across the US",
+              "link": "https://www.dice.com/career-advice/artificial-intelligence-a-i-job-market-small-but-growing-in-many-states"
+            },
+            {
+              "title": "20 Top Free AI Apps You Can Start Using Today",
+              "link": "https://autogpt.net/20-top-free-ai-apps-you-can-start-using-today/"
+            },
+            {
+              "title": "7 popular AI agents widely used by companies right now",
+              "link": "https://mashable.com/article/7-ai-agents-widely-used-by-companies-right-now"
+            },
+            {
+              "title": "AI in Healthcare Industry: Use Cases & Future Trends",
+              "link": "https://healthtechmagazine.net/article/2024/10/ai-in-healthcare-how-its-used-future-perfcon"
+            },
+            {
+              "title": "6 Top Advertising Trends to Watch (2025 & 2026)",
+              "link": "https://explodingtopics.com/blog/advertising-trends"
+            },
+            {
+              "title": "Embracing AI: reshaping today’s cities and built environment",
+              "link": "https://www.arup.com/insights/embracing-ai-reshaping-todays-cities-and-built-environment/"
+            },
+            {
+              "title": "The Best 23 AI Newsletters to Keep in Your Inbox in 2025",
+              "link": "https://autogpt.net/the-top-10-best-ai-newsletters-to-keep-in-your-inbox/"
+            },
+            {
+              "title": "The top 20 AI tools of 2025 - and the #1 thing to remember when you use them",
+              "link": "https://www.zdnet.com/article/the-top-20-ai-tools-of-2025-and-the-1-thing-to-remember-when-you-use-them/"
+            },
+            {
+              "title": "21 Indispensable AI Tools for Real Estate Agents",
+              "link": "https://www.housingwire.com/articles/ai-tools-real-estate/"
+            },
+            {
+              "title": "New Research Shows ChatGPT Reigns Supreme In AI Tool Sector",
+              "link": "https://www.forbes.com/sites/chriswestfall/2023/11/16/new-research-shows-chatgpt-reigns-supreme-in-ai-tool-sector/"
+            },
+            {
+              "title": "28 Popular AI Assistants",
+              "link": "https://builtin.com/artificial-intelligence/ai-assistant"
+            },
+            {
+              "title": "Top Trending AI Courses in India",
+              "link": "https://m.economictimes.com/learning/top-trending-ai-courses-in-india/articleshow/114656501.cms"
+            },
+            {
+              "title": "Health care technology trends 2025: AI benefits, wearable use cases and telehealth expansion",
+              "link": "https://www.ama-assn.org/practice-management/digital-health/health-care-technology-trends-2025-ai-benefits-wearable-use-0"
+            },
+            {
+              "title": "PwC joins the AI trend with its own ChatPwC",
+              "link": "https://erp.today/pwc-joins-the-ai-trend-with-its-own-chatpwc/"
+            },
+            {
+              "title": "AI in Social Media Tools Statistics 2025: Uncover What’s Shaping the Future",
+              "link": "https://sqmagazine.co.uk/ai-in-social-media-tools-statistics/"
+            },
+            {
+              "title": "AI-Powered Deepfake Tools Used by Cybercriminals",
+              "link": "https://www.trendmicro.com/en_us/research/24/g/ai-deepfake-cybercrime.html"
+            },
+            {
+              "title": "Popular AI Tools Can Hurt Your Mental Health, New Study Finds",
+              "link": "https://www.cnet.com/health/mental/popular-ai-tools-can-hurt-your-mental-health-new-study-finds/"
+            },
+            {
+              "title": "Top 21 Artificial Intelligence Software, Tools, and Platforms",
+              "link": "https://www.spiceworks.com/tech/artificial-intelligence/articles/best-ai-tools/"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Docs": {
+      "main": [
+        [
+          {
+            "node": "Google Docs1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Google Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "499c95dd-0631-40c6-b118-40c79385d28e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b27cccb1cd62246ba9e179a75c1f59b04f06374005759589356f6deb21b8664a"
+  },
+  "id": "ehK7lUbAEUrMWhaA",
+  "tags": []
+}
